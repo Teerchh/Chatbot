@@ -1,8 +1,8 @@
 // Store & retrieve shareable conversations.
 //
-// Primary store: Upstash Redis when `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`
-// are present (Vercel KV / Upstash dashboard) — durable and shared across all serverless
-// instances. Fallback: in-memory Map + `data/shared/` disk files (Node/Docker self-host).
+// Primary store: Upstash Redis when connection credentials are present
+// (Vercel KV / Upstash dashboard) — durable and shared across all serverless
+// instances. Fallback: in-memory Map + `data/shared/` disk files (Node/Docker).
 
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -13,19 +13,19 @@ import { Redis } from "@upstash/redis";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.SHARE_DATA_DIR || path.join(__dirname, "..", "data", "shared");
 
-// Build the Upstash REST client from either:
-//  1. Vercel-style vars: UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN
-//     (auto-injected when a KV/Upstash store is connected to the Vercel project), or
-//  2. Upstash's unified connection string: REDIS_URL (rediss://default:TOKEN@HOST:PORT)
-//     shown in the Upstash dashboard quickstart.
-// Returns null when neither is present → falls back to in-memory + disk.
+// Build the Upstash REST client from any of the supported credential formats:
+//  1. REST vars: UPSTASH_REDIS_REST_URL/TOKEN or KV_REST_API_URL/TOKEN
+//     (the Vercel-KV-style vars the Upstash dashboard provides), or
+//  2. A unified connection string: REDIS_URL, KV_URL, or UPSTASH_REDIS_URL
+//     (rediss://default:TOKEN@HOST:PORT).
+// Returns null when none are present → falls back to in-memory + disk.
 function buildKv() {
-    const restUrl = process.env.UPSTASH_REDIS_REST_URL;
-    const restToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+    const restUrl = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+    const restToken = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
     if (restUrl && restToken) {
         return new Redis({ url: restUrl, token: restToken });
     }
-    const redisUrl = process.env.REDIS_URL || process.env.UPSTASH_REDIS_URL;
+    const redisUrl = process.env.REDIS_URL || process.env.UPSTASH_REDIS_URL || process.env.KV_URL;
     if (redisUrl) {
         try {
             const u = new URL(redisUrl);
@@ -39,7 +39,7 @@ function buildKv() {
                 return new Redis({ url: `https://${u.hostname}`, token });
             }
         } catch (error) {
-            console.warn("Could not parse REDIS_URL for Upstash:", error.message);
+            console.warn("Could not parse Redis connection URL:", error.message);
         }
     }
     return null;
@@ -51,7 +51,7 @@ if (kv) {
     console.log("💾 Shared chats: using Upstash Redis (durable)");
 } else {
     console.log(
-        "💾 Shared chats: using in-memory + disk store (connect a Vercel KV/Upstash store or set REDIS_URL for durable serverless sharing)"
+        "💾 Shared chats: using in-memory + disk store (connect an Upstash store or set REDIS_URL/KV_REST_API_URL for durable serverless sharing)"
     );
 }
 

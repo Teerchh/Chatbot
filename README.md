@@ -184,15 +184,17 @@ export async function* streamChat(history: ChatTurn[]): AsyncGenerator<string> {
 | `CLIENT_API_KEYS`       | Server   | Optional, comma-separated keys → require `x-api-key`   |
 | `RATE_LIMIT_MAX`        | Server   | Optional requests/window per user/IP (default `30`)    |
 | `RATE_LIMIT_WINDOW_MS`  | Server   | Optional rate-limit window (default `60000`)           |
-| `REDIS_URL`             | Server   | Upstash connection string → durable shared links       |
-| `UPSTASH_REDIS_REST_URL`| Server   | Alt: Upstash REST URL (Vercel KV injects this)         |
-| `UPSTASH_REDIS_REST_TOKEN`| Server | Alt: Upstash REST token (Vercel KV injects this)       |
+| `KV_REST_API_URL`       | Server   | Upstash REST URL (from the Upstash dashboard)          |
+| `KV_REST_API_TOKEN`     | Server   | Upstash REST token (from the Upstash dashboard)        |
+| `REDIS_URL` / `KV_URL`  | Server   | Upstash unified connection string (alt to the REST vars) |
+| `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` | Server | Legacy Vercel KV names, also accepted |
 | `SHARE_DATA_DIR`        | Server   | Optional directory for shared chats (default `data/shared`) |
 | `VITE_GEMINI_MODEL`     | Client   | Display-only model name shown in the UI                |
 | `VITE_CLIENT_API_KEY`   | Client   | Optional key sent as `x-api-key` (must match `CLIENT_API_KEYS`) |
 
-> ⚠️ **Never commit your `.env` file** — it is already ignored via `.gitignore`.
+> ⚠️ **Never commit your `.env` / `.env.local`** — they are ignored via `.gitignore`.
 > ✅ The API key is **server-side only** — it is never bundled into the client (any `VITE_` var would be public).
+> 📌 Any ONE of the Upstash credential groups (`KV_REST_API_URL`/`TOKEN`, `UPSTASH_REDIS_REST_*`, or `REDIS_URL`/`KV_URL`) enables durable shared links — `server/share.mjs` auto-detects them.
 
 ## 🧰 Tech Stack
 
