@@ -13,14 +13,11 @@ jobs:
             - name: Checkout
               uses: actions/checkout@v4
 
-            # Builds the `build` stage of the Dockerfile, which runs
-            # `pnpm lint && pnpm test && pnpm build` inside the container — so CI
-            # verifies the exact, reproducible artifact that will actually ship.
-            - name: Build Docker image & run checks
-              run: docker build --target build -t chatbot:ci .
-
-            # Build the full runtime image (reuses the cached build stage).
-            - name: Build runtime image
+            # A single build produces the runtime image. The Dockerfile's
+            # `build` stage runs `pnpm lint && pnpm test && pnpm build` first, and
+            # the runtime stage copies its output — so this one command both runs
+            # the CI checks and builds the exact artifact that will ship.
+            - name: Build runtime image (runs lint/test/build via the build stage)
               run: docker build -t chatbot:runtime .
 
             # Boot the runtime image and confirm it serves the frontend — like an
