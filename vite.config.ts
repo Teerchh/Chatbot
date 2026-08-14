@@ -18,5 +18,19 @@ export default defineConfig({
   server: {
     port: 3001,
     // open: true,
-  }
+    // Forward /api to the backend proxy (holds the API key server-side).
+    proxy: {
+      '/api': 'http://localhost:5174',
+    },
+  },
+
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ['react', 'react-dom', 'react/jsx-runtime'],
+        },
+      },
+    },
+  },
 })

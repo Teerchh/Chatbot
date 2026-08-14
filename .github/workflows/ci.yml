@@ -1,0 +1,85 @@
+name: CI/CD
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+jobs:
+    build-and-check:
+        name: Build + checks (Docker)
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            # Builds the `build` stage of the Dockerfile, which runs
+            # `pnpm lint && pnpm test && pnpm build` inside the container — so CI
+            # verifies the exact, reproducible artifact that will actually ship.
+            - name: Build Docker image & run checks
+              run: docker build --target build -t chatbot:ci .
+
+            # Build the full runtime image (reuses the cached build stage).
+            - name: Build runtime image
+              run: docker build -t chatbot:runtime .
+
+            # Boot the runtime image and confirm it serves the frontend — like an
+            # actual deployment. A dummy key is fine: `/` needs no Gemini call.
+            - name: Smoke test (container boots and serves the frontend)
+              run: |
+                  docker run -d --name chatbot-smoke -e GEMINI_API_KEY=ci-dummy -p 3001:3000 chatbot:runtime
+                  sleep 4
+                  curl -sf http://localhost:3001/ | grep -q "ChatBot" && echo "OK: container serves the frontend"
+                  docker rm -f chatbot-smoke
+
+    e2e:
+        name: Playwright e2e
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: pnpm/action-setup@v4
+              with:
+                  version: 10
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 24
+                  cache: pnpm
+
+            - name: Install dependencies
+              run: pnpm install --frozen-lockfile
+
+            - name: Install Playwright browsers
+              run: pnpm exec playwright install --with-deps chromium
+
+            - name: Run e2e tests
+              run: pnpm test:e2e
+
+    deploy-vercel:
+        name: Deploy to Vercel (production)
+        needs: [build-and-check, e2e]
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: pnpm/action-setup@v4
+              with:
+                  version: 10
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 24
+                  cache: pnpm
+
+            - name: Install dependencies
+              run: pnpm install --frozen-lockfile
+
+            - name: Deploy to Vercel
+              uses: vercel/vercel-action@v3
+              with:
+                  vercel-token: ${{ secrets.VERCEL_TOKEN }}
+                  vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+                  vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
+                  vercel-args: "--prod"

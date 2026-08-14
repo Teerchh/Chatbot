@@ -1,0 +1,12 @@
+services:
+  chatbot:
+    build: .
+    image: chatbot:latest
+    ports:
+      - "3000:3000"
+    environment:
+      # Required. Pass via your shell: GEMINI_API_KEY=... docker compose up
+      - GEMINI_API_KEY=${GEMINI_API_KEY:?Set GEMINI_API_KEY in your shell or .env}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.5-flash}
+      - GEMINI_SYSTEM_PROMPT=${GEMINI_SYSTEM_PROMPT:-}
+    restart: unless-stopped
