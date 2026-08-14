@@ -263,10 +263,6 @@ To enable the Vercel deploy, add these **repository secrets** (GitHub → Settin
 | `VERCEL_ORG_ID`     | `vercel whoami` / your Vercel org ID                   |
 | `VERCEL_PROJECT_ID` | Project Settings → the project ID                      |
 
-## 🗺️ Roadmap / Ideas
-
-See [IMPROVEMENTS.md](./IMPROVEMENTS.md) for a detailed list of proposed enhancements.
-
 ---
 
 Built with ❤️ using React + Vite + Gemini.
